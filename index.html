@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TETRA | The Art of Coastal Defense</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;500;900&family=Oswald:wght@400;700&family=Shippori+Mincho:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- GSAP & Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <style>
+      :root {
+        --bg-color: #0e0e0e;
+        --text-main: #e0e0e0;
+        /* Rich Blue Accent */
+        --accent: #2952ff;
+        --accent-dark: #0a2472;
+        --concrete: #8c8c8c;
+        --grid-line: rgba(255, 255, 255, 0.05);
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        font-family: "Noto Sans JP", sans-serif;
+        overflow-x: hidden;
+        cursor: none;
+      }
+
+      /* --- 1. BACKGROUND EFFECTS --- */
+
+      /* Noise Texture */
+      .noise-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 9000;
+        opacity: 0.07;
+        background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyBAMAAADsEZWCAAAAGFBMVEUAAAA5OTkAAAAAAAAAAABMTExERERmZmYiivP3AAAACHRSTlMAMwA3MzMzM7O0s1EAAABcSURBVDjLxZFBCgAhDAPx/x/27iO4BS/ZQymBuiZmSfrgLqaYFw8kQyL5kQyI5EMyQA4fUgM5fEgN5PAhNZDDh9RADh9SAzl8SA3k8CE1kMOH1EAOH1IDOfxX6wv71wO9vO+8YQAAAABJRU5ErkJggg==");
+      }
+
+      /* Grid Background */
+      .bg-grid {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+        background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 10vw 10vw;
+        z-index: -2;
+        opacity: 0.15;
+        pointer-events: none;
+      }
+
+      /* Custom Cursor */
+      .cursor {
+        position: fixed;
+        width: 20px;
+        height: 20px;
+        border: 1px solid var(--text-main);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        transition: width 0.3s, height 0.3s, background-color 0.3s;
+        mix-blend-mode: difference;
+      }
+      .cursor.hovered {
+        width: 50px;
+        height: 50px;
+        background-color: var(--accent);
+        border-color: var(--accent);
+        opacity: 0.8;
+        mix-blend-mode: normal;
+      }
+
+      /* Typography Utilities */
+      .font-oswald {
+        font-family: "Oswald", sans-serif;
+      }
+      .font-mincho {
+        font-family: "Shippori+Mincho", serif;
+      }
+      .text-vertical {
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+      }
+
+      /* Layout */
+      section {
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-bottom: 1px solid var(--grid-line);
+      }
+
+      /* Header */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 2rem 3rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        z-index: 100;
+        mix-blend-mode: difference;
+      }
+      .logo {
+        font-size: 1.5rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .logo span {
+        color: var(--accent);
+      }
+
+      .menu-btn {
+        font-size: 0.8rem;
+        letter-spacing: 0.2em;
+        cursor: pointer;
+        position: relative;
+      }
+      .menu-btn::after {
+        content: "";
+        position: absolute;
+        bottom: -5px;
+        right: 0;
+        width: 100%;
+        height: 1px;
+        background: white;
+        transform: scaleX(0);
+        transform-origin: right;
+        transition: transform 0.3s ease;
+      }
+      .menu-btn:hover::after {
+        transform: scaleX(1);
+      }
+
+      /* Hero Section */
+      .hero {
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1000px;
+      }
+      .hero-bg {
+        position: absolute;
+        width: 100%;
+        height: 120%;
+        top: 0;
+        left: 0;
+        background: radial-gradient(
+            circle at center,
+            rgba(0, 0, 0, 0.2) 0%,
+            rgba(0, 0, 0, 0.9) 100%
+          ),
+          url("./img/fv.png");
+        background-size: cover;
+        background-position: center;
+        z-index: -1;
+        will-change: transform;
+      }
+
+      .hero-title {
+        font-size: 12vw;
+        font-weight: 700;
+        line-height: 0.8;
+        text-transform: uppercase;
+        position: relative;
+        z-index: 2;
+        mix-blend-mode: overlay;
+        pointer-events: none;
+        text-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+      }
+      .hero-subtitle {
+        position: absolute;
+        right: 10vw;
+        bottom: 15vh;
+        font-size: 1.2rem;
+        line-height: 2;
+        letter-spacing: 0.2em;
+        color: var(--text-main);
+        text-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+      }
+
+      /* Philosophy Section - Balanced Contrast */
+      .philosophy {
+        background: rgba(17, 17, 17, 0.9);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        overflow: hidden;
+      }
+      .philo-text {
+        padding: 5rem;
+        z-index: 2;
+      }
+
+      /* --- BALANCED TYPOGRAPHY --- */
+      .philo-text h2 {
+        font-size: 3.6rem; /* Balanced size: Larger than orig, smaller than extreme */
+        line-height: 1.4;
+        margin-bottom: 2.5rem;
+        font-weight: 300;
+      }
+      .philo-text p {
+        font-size: 0.95rem; /* Restored readability */
+        line-height: 2;
+        color: var(--concrete);
+        margin-bottom: 2.5rem;
+        max-width: 600px;
+      }
+      /* --------------------------- */
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+        border-top: 1px solid #333;
+        padding-top: 2rem;
+      }
+      .spec-item span {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--accent);
+        margin-bottom: 0.5rem;
+        letter-spacing: 0.1em;
+      }
+      .spec-item strong {
+        font-size: 1.8rem;
+        font-family: "Oswald";
+        color: #fff;
+        font-weight: 400;
+      }
+
+      .philo-visual {
+        height: 120%;
+        background: linear-gradient(
+            to right,
+            rgba(17, 17, 17, 1) 0%,
+            rgba(0, 0, 0, 0) 20%
+          ),
+          url("./img/philosophy.png");
+        background-size: cover;
+        background-position: center;
+        position: relative;
+        transform: translateY(-10%);
+      }
+
+      /* Products Section */
+      .products {
+        padding: 5rem 0;
+      }
+      .section-header {
+        padding-left: 5vw;
+        margin-bottom: 5rem;
+      }
+      .section-label {
+        color: var(--accent);
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+        display: block;
+        font-family: "Oswald";
+        letter-spacing: 0.1em;
+      }
+      .product-scroll {
+        display: flex;
+        gap: 5vw;
+        padding: 0 5vw;
+        width: max-content;
+      }
+      .product-card {
+        width: 30vw;
+        min-width: 300px;
+        position: relative;
+        cursor: pointer;
+      }
+
+      /* --- 2. HOVER EFFECTS --- */
+      .p-img-wrap {
+        width: 100%;
+        height: 400px;
+        overflow: hidden;
+        background: #1a1a1a;
+        margin-bottom: 1.5rem;
+        position: relative;
+      }
+      .p-img-wrap::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.2);
+        transition: 0.3s;
+        pointer-events: none;
+      }
+
+      .p-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(100%);
+        transition: transform 0.7s var(--ease-out), filter 0.5s ease;
+      }
+
+      /* Hover Logic */
+      .product-card:hover .p-img {
+        filter: grayscale(0%) contrast(110%);
+        transform: scale(1.1);
+      }
+      .product-card:hover .p-img-wrap::after {
+        opacity: 0;
+      }
+
+      .p-info h3 {
+        font-size: 2rem;
+        font-family: "Oswald";
+        margin-bottom: 0.5rem;
+        transition: color 0.3s;
+      }
+      .product-card:hover .p-info h3 {
+        color: var(--accent);
+      }
+
+      .p-info p {
+        color: var(--concrete);
+        font-size: 0.9rem;
+      }
+      .p-tech-specs {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-family: "Oswald";
+        font-size: 0.8rem;
+        color: #fff;
+        background: var(--accent);
+        padding: 4px 8px;
+        z-index: 2;
+      }
+
+      /* Tech/Feature Scrolling */
+      .tech-feature {
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: transparent;
+      }
+      .tech-big-text {
+        font-size: 4vw;
+        line-height: 1.4;
+        opacity: 0.2;
+        transition: opacity 0.3s;
+      }
+      .tech-active {
+        opacity: 1;
+        color: white;
+        text-shadow: 0 0 20px var(--accent-dark);
+      }
+
+      /* Footer */
+      footer {
+        padding: 5rem 5vw;
+        border-top: 1px solid #333;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        background: linear-gradient(to top, #050f2e, #0e0e0e);
+      }
+      .footer-cta h2 {
+        font-size: 5vw;
+        line-height: 0.9;
+        font-family: "Oswald";
+        text-transform: uppercase;
+        margin-bottom: 2rem;
+      }
+      .btn-contact {
+        display: inline-block;
+        padding: 1rem 3rem;
+        background: white;
+        color: black;
+        text-decoration: none;
+        font-weight: 700;
+        text-transform: uppercase;
+        transition: all 0.3s;
+        border: 1px solid white;
+      }
+      .btn-contact:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+      }
+      .footer-info {
+        text-align: right;
+        color: var(--concrete);
+        font-size: 0.8rem;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .hero-title {
+          font-size: 15vw;
+        }
+        .philosophy {
+          grid-template-columns: 1fr;
+        }
+        .product-card {
+          width: 70vw;
+        }
+        .hero-subtitle {
+          writing-mode: horizontal-tb;
+          right: auto;
+          left: 2rem;
+          bottom: 2rem;
+        }
+
+        /* Adjust text sizes for mobile */
+        .philo-text h2 {
+          font-size: 2.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- --- 1. BACKGROUND ELEMENTS --- -->
+    <div class="bg-grid"></div>
+    <div class="noise-overlay"></div>
+    <div class="cursor" id="cursor"></div>
+
+    <header>
+      <div class="logo">NIPPON<span>TETRA</span></div>
+      <div
+        class="menu-btn"
+        onmouseenter="cursorHover()"
+        onmouseleave="cursorLeave()"
+      >
+        MENU
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero" id="hero">
+        <div class="hero-bg"></div>
+
+        <h1 class="hero-title font-oswald">COASTAL<br />DEFENSE</h1>
+
+        <div class="hero-subtitle font-mincho text-vertical">
+          波を砕き、国土を護る。<br />
+          日本が誇る、揺るぎなき技術。
+        </div>
+      </section>
+
+      <!-- Philosophy Section -->
+      <section class="philosophy">
+        <div class="philo-text">
+          <span class="section-label">OUR PHILOSOPHY</span>
+          <h2 class="font-mincho">静寂を、<br />デザインする。</h2>
+          <p>
+            単なるコンクリートの塊ではない。<br />
+            それは流体力学に基づき計算された、波を相殺するための彫刻。<br />
+            1960年代から続く日本の鋳造技術と、最新のシミュレーション解析が融合。<br />
+            荒れ狂う海と対峙するための、最も美しい回答。
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item">
+              <span>DENSITY</span>
+              <strong>2.3t/m³</strong>
+            </div>
+            <div class="spec-item">
+              <span>STRENGTH</span>
+              <strong>60N/mm²</strong>
+            </div>
+          </div>
+        </div>
+        <div class="philo-visual"></div>
+      </section>
+
+      <!-- Lineup Section -->
+      <section class="products">
+        <div class="section-header">
+          <span class="section-label">PRODUCT LINEUP</span>
+          <h2 class="font-oswald" style="font-size: 3rem">ENGINEERED SHAPES</h2>
+        </div>
+
+        <div class="product-scroll-wrapper" style="overflow: hidden">
+          <div class="product-scroll" id="product-scroll">
+            <!-- Item 1 -->
+            <div
+              class="product-card"
+              onmouseenter="cursorHover()"
+              onmouseleave="cursorLeave()"
+            >
+              <div class="p-img-wrap">
+                <div class="p-tech-specs">STANDARD</div>
+                <img
+                  src="./img/tetora1.png"
+                  alt="TETRA-CLASSIC"
+                  class="p-img"
+                />
+              </div>
+              <div class="p-info">
+                <h3>TETRA-CLASSIC</h3>
+                <p>
+                  不動の4脚構造。あらゆる海岸線に対応するスタンダードモデル。
+                </p>
+              </div>
+            </div>
+
+            <!-- Item 2 -->
+            <div
+              class="product-card"
+              onmouseenter="cursorHover()"
+              onmouseleave="cursorLeave()"
+            >
+              <div class="p-img-wrap">
+                <div class="p-tech-specs">HIGH-FLOW</div>
+                <img src="./img/tetora2.png" alt="HEXA-POD" class="p-img" />
+              </div>
+              <div class="p-info">
+                <h3>HEXA-POD</h3>
+                <p>6本の脚による高密度なインターロック。激流エリア向け。</p>
+              </div>
+            </div>
+
+            <!-- Item 3 -->
+            <div
+              class="product-card"
+              onmouseenter="cursorHover()"
+              onmouseleave="cursorLeave()"
+            >
+              <div class="p-img-wrap">
+                <div class="p-tech-specs">HEAVY DUTY</div>
+                <img src="./img/tetora3.png" alt="DOLOS-II" class="p-img" />
+              </div>
+              <div class="p-info">
+                <h3>DOLOS-II</h3>
+                <p>アンカー効果を最大化した複雑形状。外洋防波堤の主力。</p>
+              </div>
+            </div>
+
+            <!-- Item 4 -->
+            <div
+              class="product-card"
+              onmouseenter="cursorHover()"
+              onmouseleave="cursorLeave()"
+            >
+              <div class="p-img-wrap">
+                <div class="p-tech-specs">ECO</div>
+                <img src="./img/tetora4.png" alt="ECO-BLOCK" class="p-img" />
+              </div>
+              <div class="p-info">
+                <h3>ECO-BLOCK</h3>
+                <p>海洋生態系との共生を目指した、多孔質コンクリートモデル。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tech Section -->
+      <section class="tech-feature">
+        <div class="tech-content">
+          <p class="tech-big-text font-mincho">
+            一滴の妥協も許さない<br />コンクリート配合
+          </p>
+          <p class="tech-big-text font-mincho">
+            100年先を見据えた<br />圧倒的な耐久性
+          </p>
+          <p class="tech-big-text font-mincho">海を守り、<br />国を守る使命</p>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer>
+        <div class="footer-cta">
+          <h2>Build Your<br />Defense.</h2>
+          <a
+            href="#"
+            class="btn-contact"
+            onmouseenter="cursorHover()"
+            onmouseleave="cursorLeave()"
+            >CONTACT US</a
+          >
+        </div>
+        <div class="footer-info">
+          <p>&copy; 2024 NIPPON TETRA INC.</p>
+          <p>TOKYO, JAPAN</p>
+          <p>ISO 9001 CERTIFIED</p>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      // --- INIT TOOLS ---
+      gsap.registerPlugin(ScrollTrigger);
+
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smooth: true,
+      });
+
+      function raf(time) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
+
+      // --- CUSTOM CURSOR ---
+      const cursor = document.getElementById("cursor");
+      document.addEventListener("mousemove", (e) => {
+        cursor.style.left = e.clientX + "px";
+        cursor.style.top = e.clientY + "px";
+      });
+
+      function cursorHover() {
+        cursor.classList.add("hovered");
+      }
+      function cursorLeave() {
+        cursor.classList.remove("hovered");
+      }
+
+      // --- 3. PARALLAX EFFECTS ---
+
+      // Hero Background Parallax
+      gsap.to(".hero-bg", {
+        yPercent: 20,
+        scale: 1.1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      // Hero Title Parallax
+      gsap.to(".hero-title", {
+        y: -150,
+        opacity: 0,
+        scrollTrigger: {
+          trigger: ".hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: 1,
+        },
+      });
+
+      // Philosophy Image Parallax
+      gsap.to(".philo-visual", {
+        backgroundPosition: "50% 100%",
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".philosophy",
+          start: "top bottom",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      // --- RESTORED SCROLL ---
+
+      // Horizontal Scroll for Products
+      let productScroll = document.getElementById("product-scroll");
+
+      gsap.to(productScroll, {
+        x: () => -(productScroll.scrollWidth - window.innerWidth + 100),
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".products",
+          start: "top center",
+          end: "bottom center",
+          scrub: 1,
+        },
+      });
+
+      // Tech Text Fade Logic
+      const texts = document.querySelectorAll(".tech-big-text");
+      texts.forEach((text) => {
+        gsap.to(text, {
+          scrollTrigger: {
+            trigger: text,
+            start: "top 80%",
+            end: "top 40%",
+            toggleActions: "play reverse play reverse",
+            onEnter: () => text.classList.add("tech-active"),
+            onLeave: () => text.classList.remove("tech-active"),
+            onEnterBack: () => text.classList.add("tech-active"),
+            onLeaveBack: () => text.classList.remove("tech-active"),
+          },
+        });
+      });
+    </script>
+  </body>
+</html>
